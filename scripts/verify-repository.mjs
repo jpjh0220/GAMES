@@ -73,8 +73,11 @@ async function main() {
 
   const liveWorkflow = await readFile(join(root, '.github/workflows/rs-sol-live.yml'), 'utf8');
   if (!liveWorkflow.includes('cp ../../../sol-live/*.ts ./')) failures.push('The live runner must stage all Sol TypeScript modules.');
+  if (!/push:\s*\n\s+branches:\s*\n\s+- main\s*\n\s+paths:/.test(liveWorkflow)) failures.push('The live runner must start from pushes to main only.');
   if (liveWorkflow.includes('SOL_PASS: ') && !liveWorkflow.includes('SOL_PASS: ${{ secrets.SOL_PASS }}')) failures.push('The live runner must not contain a hard-coded password value.');
   if (!liveWorkflow.includes('SOL_CONTROL_TOKEN: ${{ secrets.SOL_CONTROL_TOKEN }}')) failures.push('The live runner must expose a dedicated control token secret.');
+  if (!liveWorkflow.includes('PREVIOUS_ARTIFACT="sol-game-db-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"')) failures.push('The live runner handoff must identify the game-database artifact uploaded by the current run.');
+  if (!liveWorkflow.includes('previous_run_id:$run_id,previous_artifact_name:$artifact')) failures.push('The live runner handoff must pass the current run and game-database artifact to the next runner.');
 
   const workflowDir = join(root, '.github/workflows');
   for (const name of await readdir(workflowDir)) {
